@@ -99,3 +99,12 @@
     reload: true
   failed_when: False # absent on some distro
   become: true
+
+- name: Allow sparse on-demand guest memory overcommit
+  ansible.posix.sysctl:
+    name: vm.overcommit_memory
+    value: "{{ virtualization_vm_overcommit_memory | string }}"
+    sysctl_set: true
+    state: present
+    reload: true
+  become: true

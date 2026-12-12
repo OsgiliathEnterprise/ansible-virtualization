@@ -23,6 +23,8 @@ Same as the one of the [original role](https://github.com/stackhpc/ansible-role-
 
 IMPORTANT: you have to add `zone: libvirt` (it's the default) to your `libvirt_host_networks` network entries to be compatible with this role. 
 
+Host kernel overcommit (`virtualization_vm_overcommit_memory: '1'`) is configured in `tasks/main.yml`, while libvirt/KVM host resource-sharing tunables (`libvirt_host_resource_sharing_enabled`, `libvirt_host_enable_ksm`, `libvirt_host_ksm_*`, `libvirt_host_thp_*`, `libvirt_host_kvm_halt_poll_ns`, `libvirt_host_machine_slice_*`, `libvirt_host_pool_btrfs_nocow`) are managed directly by `tcharl.ansible_role_libvirt_host`.
+
 Dependencies
 ------------
 

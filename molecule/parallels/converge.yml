@@ -1,0 +1,34 @@
+---
+- name: Converge
+  hosts: all
+  vars:
+    manage_lvm: true
+    lvm_groups:
+      - vgname: libvirtpool
+        disks:
+          - /dev/sdb
+        create: true
+        lvmetanames: []
+    libvirt_host_require_vt: false
+    libvirt_host_enable_efi_support: true
+    libvirt_host_pools:
+      - name: default
+        type: dir
+        path: /var/lib/libvirt/images
+        mode: 751
+        owner: qemu
+        group: qemu
+      - name: libvirt_vg
+        type: lvm2
+        source: libvirtpool
+    libvirt_host_networks:
+      - name: default
+        mode: nat
+        bridge: virbr0
+        ip: 192.168.122.1
+        netmask: 255.255.255.0
+        dhcp_start: 192.168.122.100
+        dhcp_end: 192.168.122.200
+        zone: libvirt
+  roles:
+    - role: tcharl.ansible_virtualization

@@ -1,3 +1,5 @@
 ---
-# defaults file for ansible-virtualization
+# Execute standalone dependency role setup tasks when true.
 standalone_role: True
+# Linux VM overcommit policy (1 permits sparse on-demand guest RAM allocations to burst up to memory_mb).
+virtualization_vm_overcommit_memory: '1'
