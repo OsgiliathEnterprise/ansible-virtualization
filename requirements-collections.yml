@@ -1,5 +1,8 @@
 ---
 collections:
-  - name: ansible.posix
-  - name: community.libvirt
-  - name: community.general
+  - name: git+https://github.com/ansible-collections/ansible.posix.git
+    version: 2.2.2
+  - name: git+https://github.com/ansible-collections/community.libvirt.git
+    version: 2.4.0
+  - name: git+https://github.com/ansible-collections/community.general.git
+    version: 14.1.0

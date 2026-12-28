@@ -26,7 +26,7 @@ jobs:
         run: |
           cd tcharl.ansible_virtualization
           ansible-galaxy role install -r requirements-standalone.yml
-          ansible-galaxy collection install -r requirements-collections.yml
+          ansible-galaxy collection install --no-deps -r requirements-collections.yml
   # This workflow contains a single job called "build"
   lint:
     # The type of runner that the job will run on

@@ -1,7 +1,17 @@
 ---
 roles:
   - name: mrlesmithjr.manage_lvm
+    src: git+https://github.com/mrlesmithjr/ansible-manage-lvm.git
+    version: v0.2.14
   - name: robertdebock.users
+    src: git+https://github.com/robertdebock/ansible-role-users.git
+    version: 6.6.0
   - name: robertdebock.epel
+    src: git+https://github.com/robertdebock/ansible-role-epel.git
+    version: 4.6.0
   - name: robertdebock.bootstrap
+    src: git+https://github.com/robertdebock/ansible-role-bootstrap.git
+    version: 7.7.0
   - name: robertdebock.core_dependencies
+    src: git+https://github.com/robertdebock/ansible-role-core_dependencies.git
+    version: 2.7.0
