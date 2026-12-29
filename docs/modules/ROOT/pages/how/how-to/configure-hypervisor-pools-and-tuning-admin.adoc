@@ -1,0 +1,90 @@
+= Configure Hypervisor Tuning, Pools & Networks
+:page-persona: admin
+:description: How to configure KVM/QEMU elastic resource sharing, libvirt storage pools, and firewalld-integrated virtual networks with tcharl.ansible_virtualization.
+:keywords: configure libvirt ansible, libvirt_host_pools, libvirt_host_networks zone libvirt, ksm thp tuning
+
+[.lead]
+This operator guide shows how to declare KVM/QEMU elastic resource-sharing parameters, libvirt storage pools, and `zone: libvirt` virtual networks on `vmhost` using `tcharl.ansible_virtualization`.
+
+== Prerequisites
+
+* Hardware virtualization extensions (`vmx` or `svm`) are enabled in the bare-metal server BIOS/UEFI (`/dev/kvm` available).
+* Edit access to `ansible/inventories/provision-vms/group_vars/vmhost/vars.yml`.
+
+== Steps
+
+=== 1. Configure Elastic Resource-Sharing Tunables
+
+Edit `ansible/inventories/provision-vms/group_vars/vmhost/vars.yml` to enable sparse memory overcommit, KSM page merging, `madvise` THP, zero halt-polling, and `machine.slice` weights:
+
+[source,yaml]
+----
+virtualization_vm_overcommit_memory: '1'
+libvirt_host_resource_sharing_enabled: true
+libvirt_host_enable_ksm: true
+libvirt_host_ksm_thres_coef: 95
+libvirt_host_ksm_sleep_msec: 20
+libvirt_host_ksm_merge_across_nodes: true
+libvirt_host_thp_enabled: madvise
+libvirt_host_thp_defrag: madvise
+libvirt_host_kvm_halt_poll_ns: 0
+libvirt_host_machine_slice_cpu_weight: 50
+libvirt_host_machine_slice_io_weight: 50
+libvirt_host_pool_btrfs_nocow: true
+----
+
+=== 2. Declare Libvirt Storage Pools and Networks
+
+In the same `group_vars/vmhost/vars.yml`, define `libvirt_host_pools` and `libvirt_host_networks`. Always include `zone: libvirt` on every managed network entry:
+
+[source,yaml]
+----
+libvirt_host_pools:
+  - name: default
+    type: dir
+    path: /var/lib/libvirt/images
+    mode: 751
+    owner: qemu
+    group: qemu
+  - name: mediapool
+    type: dir
+    path: /home/media/QemuStorage
+    mode: 755
+    owner: <local-user>
+    group: <local-user>
+
+libvirt_host_networks:
+  - name: default
+    mode: nat
+    bridge: virbr0
+    ip: 192.168.122.1
+    netmask: 255.255.255.0
+    dhcp_start: 192.168.122.100
+    dhcp_end: 192.168.122.200
+    zone: libvirt
+----
+
+=== 3. Apply the Hypervisor Configuration
+
+Run the Phase-1 provisioning playbook (optionally filtered to `--tags virtualization`) from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/provision-vms osgiliath-provision.yml --tags virtualization --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+On `host`, verify active storage pools, networks, kernel sysctls, KSM status, THP policy, and `machine.slice` weights:
+
+[source,bash]
+----
+sudo virsh pool-list --all
+sudo virsh net-list --all
+sysctl vm.overcommit_memory net.ipv4.ip_forward
+cat /sys/kernel/mm/ksm/run /sys/kernel/mm/transparent_hugepage/enabled
+systemctl show machine.slice -p CPUWeight -p IOWeight
+----
+
+* `default` (and any extra storage pools) and the `default` network report `active` and `yes` for autostart.
+* `vm.overcommit_memory = 1`, `net.ipv4.ip_forward = 1`, `/sys/kernel/mm/ksm/run` is `1`, THP shows `[madvise]`, and `machine.slice` reports `CPUWeight=50` and `IOWeight=50`.

@@ -1,0 +1,36 @@
+= Role Variables Reference (`tcharl.ansible_virtualization`)
+:description: Default configuration variables for tcharl.ansible_virtualization extracted from defaults/main.yml and forwarded libvirt_host_* tunables.
+
+[.lead]
+Top-level default variables defined in `ansible/roles/tcharl.ansible_virtualization/defaults/main.yml`, alongside key hypervisor variables forwarded to `tcharl.ansible_role_libvirt_host`.
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_virtualization -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`standalone_role` |`True` |Execute standalone dependency role setup tasks when true.
+|`virtualization_vm_overcommit_memory` |`'1'` |Linux VM overcommit policy (1 permits sparse on-demand guest RAM allocations to burst up to memory_mb).
+|===
+// END AUTO-GENERATED
+
+== Forwarded Hypervisor Tunables (`tcharl.ansible_role_libvirt_host`)
+
+[cols="2,2,3",options="header"]
+|===
+|Variable |Typical Value |Description
+
+|`libvirt_host_pools` |`[{name: default, ...}]` |Directory or block storage pools created and activated in libvirt.
+|`libvirt_host_networks` |`[{name: default, zone: libvirt, ...}]` |Libvirt virtual networks (`zone: libvirt` required for `firewalld` compatibility).
+|`libvirt_host_resource_sharing_enabled` |`true` |Master switch enabling KSM, THP, KVM halt-poll, and `machine.slice` tuning.
+|`libvirt_host_enable_ksm` |`true` |Enables `ksm` and `ksmtuned` cross-VM memory page deduplication.
+|`libvirt_host_ksm_thres_coef` |`95` |RAM threshold percentage below which `ksmtuned` keeps KSM active.
+|`libvirt_host_ksm_sleep_msec` |`20` |Milliseconds `ksmd` sleeps between page-scan batches.
+|`libvirt_host_ksm_merge_across_nodes` |`true` |Allows KSM page merging across NUMA nodes.
+|`libvirt_host_thp_enabled` |`madvise` |Transparent Huge Pages activation mode (`madvise` avoids global stalls).
+|`libvirt_host_thp_defrag` |`madvise` |THP defragmentation policy (`madvise` restricts compaction to opted-in regions).
+|`libvirt_host_kvm_halt_poll_ns` |`0` |KVM module `halt_poll_ns` (`0` yields host CPU immediately when vCPUs idle).
+|`libvirt_host_machine_slice_cpu_weight` |`50` |systemd `CPUWeight` on `machine.slice` relative to host services (`100`).
+|`libvirt_host_machine_slice_io_weight` |`50` |systemd `IOWeight` on `machine.slice` relative to host services (`100`).
+|`libvirt_host_pool_btrfs_nocow` |`true` |Applies `+C` (NoCOW) on Btrfs pool directories so guest `fstrim` punches holes cleanly.
+|===

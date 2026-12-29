@@ -1,0 +1,18 @@
+= Table of Contents — Libvirt Hypervisor
+:description: Complete Diataxis index for the tcharl.ansible_virtualization Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.ansible_virtualization` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/elastic-hypervisor-resource-sharing.adoc[Elastic Host–Guest Resource Sharing]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/kvm-hypervisor-tuning-architecture.adoc[KVM/QEMU Tuning, Pools & Network Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide:** xref:how/how-to/configure-hypervisor-pools-and-tuning-admin.adoc[Configure Hypervisor Tuning, Pools & Networks]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

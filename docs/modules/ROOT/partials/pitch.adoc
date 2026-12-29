@@ -1,0 +1,1 @@
+**Installs and tunes the KVM/QEMU/libvirt hypervisor on `vmhost` (`tcharl.ansible_virtualization`)** at Step `1.5` of bare-metal provisioning — configuring storage pools, `zone: libvirt` NAT/bridge networks, KSM page deduplication, `madvise` THP, `machine.slice` cgroup weights, and sparse memory overcommit so multiple fleet VMs share one host elastically.

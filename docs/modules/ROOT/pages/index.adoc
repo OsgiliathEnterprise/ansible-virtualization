@@ -1,0 +1,43 @@
+= Libvirt Hypervisor (`tcharl.ansible_virtualization`)
+:description: KVM/QEMU/libvirt hypervisor installation, storage pools, firewalld-integrated networks, and elastic host-guest resource-sharing tuning.
+:keywords: ansible libvirt hypervisor, kvm ksm thp tuning, machine.slice cpuweight, libvirt storage pool, tcharl.ansible_virtualization
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Full VM isolation where containers are not enough:** While host middleware can share the host kernel via xref:containerization::index.adoc[containers (`1.7`)], FreeIPA (`idm`) and the Kubernetes control plane and workers (`master`, `node1`, `node2`) require isolated kernels, dedicated network stacks, and Packer-built OS images.
+* **Elastic co-tenancy on a single server (`1.5` → `1.6`):** Tunes KSM, THP, `machine.slice`, KVM halt-polling, and sparse memory overcommit *before* xref:virtualization-guest::index.adoc[`tcharl.ansible_virtualization_guest` (`1.6`)] boots fleet VMs, letting idle guests return RAM, CPU, and disk blocks automatically to the host OS.
+* Rationale: xref:why/explanation/elastic-hypervisor-resource-sharing.adoc[Elastic Host–Guest Resource Sharing].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_virtualization KVM hypervisor tuning and pool architecture]
+
+`tcharl.ansible_virtualization` wraps `tcharl.ansible_role_libvirt_host` (forked and extended from `stackhpc.libvirt-host`), reconciles kernel networking/memory sysctls, ensures operator `libvirt` group access, and provisions storage pools and `zone: libvirt` virtual networks. See xref:what/explanation/kvm-hypervisor-tuning-architecture.adoc[KVM/QEMU Tuning, Pools & Network Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+virtualization_vm_overcommit_memory: '1'
+libvirt_host_resource_sharing_enabled: true
+libvirt_host_enable_ksm: true
+libvirt_host_thp_enabled: madvise
+libvirt_host_thp_defrag: madvise
+
+libvirt_host_networks:
+  - name: default
+    mode: nat
+    bridge: virbr0
+    ip: 192.168.122.1
+    netmask: 255.255.255.0
+    dhcp_start: 192.168.122.100
+    dhcp_end: 192.168.122.200
+    zone: libvirt
+----
+
+* Step-by-step recipe: xref:how/how-to/configure-hypervisor-pools-and-tuning-admin.adoc[Configure hypervisor tuning, pools, and networks]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

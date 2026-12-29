@@ -1,0 +1,33 @@
+= KVM/QEMU Tuning, Pools & Network Architecture
+:description: How tcharl.ansible_virtualization configures kernel sysctls, KSM, THP, machine.slice, storage pools, libvirt firewalld networks, and QEMU hooks.
+:keywords: tcharl.ansible_virtualization architecture, libvirt_host_networks zone libvirt, ksmtuned, qemu firewalld hook
+
+[.lead]
+`tcharl.ansible_virtualization` prepares the bare-metal `vmhost` server at Step `1.5` of `osgiliath-provision.yml`, layering Osgiliath networking, user access, and kernel overcommit controls on top of `tcharl.ansible_role_libvirt_host`.
+
+image::architecture.svg[tcharl.ansible_virtualization runtime architecture]
+
+== Host Preparation & Kernel Sysctls (`tasks/main.yml`)
+
+1. **System `dnsmasq` conflict prevention:** Stops and disables the standalone `dnsmasq` systemd unit so `libvirtd` / `virtnetworkd` can bind per-bridge DHCP/DNS instances on `virbr0` without port `53`/`67` collisions.
+2. **Standalone volume prerequisite (`tasks/requirements.yml`):** When `standalone_role: true`, imports xref:volumes::index.adoc[`tcharl.ansible_volumes`] so backing LVM storage is mounted before libvirt pools initialize.
+3. **Operator & daemon `libvirt` group access (`tasks/users.yml`):** Invokes xref:localuser::index.adoc[`tcharl.ansible_localuser`] to ensure the `libvirt` group and system user exist, then appends `libvirt` to the current Ansible operator user (`whoami`) for passwordless socket management.
+4. **Routing, conntrack & memory overcommit sysctls:**
+   * `net.ipv4.ip_forward = 1` and `net.ipv6.conf.all.forwarding = 0` — enables IPv4 packet forwarding across NAT (`virbr0`) and bridged (`bridge-enp5s0`) interfaces.
+   * `net.ipv4.conf.all.rp_filter = 2` and `net.ipv4.conf.default.rp_filter = 2` — enables loose reverse-path filtering required for asymmetric multi-bridge / VM return paths.
+   * `net.netfilter.nf_conntrack_max = 1000000` — prevents connection-tracking table exhaustion when guests run Kubernetes services and CNI overlays.
+   * `vm.overcommit_memory = 1` (`virtualization_vm_overcommit_memory`) — allows QEMU processes using `<allocation mode='ondemand'/>` to reserve virtual address space up to `memory_mb` while committing physical pages only when touched.
+
+== Hypervisor Resource-Sharing Controls (`tcharl.ansible_role_libvirt_host`)
+
+* **KSM (`ksm` & `ksmtuned`):** Enabled via `libvirt_host_enable_ksm: true`, tuned by `libvirt_host_ksm_thres_coef` (e.g. `95` so deduplication stays active on high-RAM hosts), `libvirt_host_ksm_sleep_msec`, and `libvirt_host_ksm_merge_across_nodes`.
+* **Transparent Huge Pages (`madvise`):** `libvirt_host_thp_enabled: madvise` and `libvirt_host_thp_defrag: madvise` avoid latency spikes from global `always` defragmentation while still backing QEMU `madvise()` regions with 2 MiB huge pages.
+* **KVM module & systemd slice weights:** `libvirt_host_kvm_halt_poll_ns: 0` eliminates busy-wait polling on idle vCPUs, and `machine.slice` (`libvirt_host_machine_slice_cpu_weight: 50`, `libvirt_host_machine_slice_io_weight: 50`) guarantees host storage/SSH responsiveness under 100% guest load.
+* **Storage pools & Btrfs NoCOW:** Creates directory pools (`libvirt_host_pools`, such as `/var/lib/libvirt/images`) and applies `chattr +C` (`libvirt_host_pool_btrfs_nocow: true`) on Btrfs filesystems to avoid copy-on-write fragmentation and permit `qcow2` hole-punching (`fstrim`).
+* **Libvirt networks & `firewalld` zone integration:** Every network in `libvirt_host_networks` MUST specify `zone: libvirt` (the role default) so `firewalld` binds `virbr0` cleanly alongside xref:routing::index.adoc[`tcharl.ansible_routing`].
+
+[IMPORTANT]
+.Firewalld & Libvirt Port-Forwarding Hook Ordering
+====
+There is a race condition between `firewalld` reloads and libvirt NAT port-forwarding hooks. Whenever `firewalld` restarts (including after a host reboot), ensure `/etc/libvirt/hooks/qemu` has been executed (`sudo sh /etc/libvirt/hooks/qemu`) if custom QEMU NAT port-forwarding hooks are active so forwarded packets continue reaching NATed guests.
+====

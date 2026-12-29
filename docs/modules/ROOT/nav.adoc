@@ -1,0 +1,9 @@
+* xref:index.adoc[Overview (Why · What · How)]
+* xref:toc.adoc[Table of Contents]
+* Why
+** xref:why/explanation/elastic-hypervisor-resource-sharing.adoc[Elastic Host–Guest Resource Sharing]
+* What
+** xref:what/explanation/kvm-hypervisor-tuning-architecture.adoc[KVM/QEMU Tuning, Pools & Network Architecture]
+* How
+** xref:how/how-to/configure-hypervisor-pools-and-tuning-admin.adoc[Configure Hypervisor Tuning, Pools & Networks]
+** xref:how/reference/role-variables.adoc[Role Variables Reference]

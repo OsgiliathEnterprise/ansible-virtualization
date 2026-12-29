@@ -1,0 +1,20 @@
+= Elastic Host–Guest Resource Sharing
+:description: Why Osgiliath combines libvirt KVM virtual machines with elastic CPU, memory, and thin-disk sharing across the bare-metal host and fleet VMs.
+:keywords: kvm elastic resource sharing, ksm page deduplication, virtio balloon freePageReporting, machine.slice cpuweight
+
+[.lead]
+As introduced in xref:platform::what/reference/packer-boxes.adoc[Packer & Vagrant Boxes], virtual machines are full machines started inside the bare-metal host's OS and hypervisor. Osgiliath deliberately pairs two virtualization models depending on workload requirements:
+
+* **xref:containerization::index.adoc[Containers]** — For host services and middleware that can safely share the host Linux kernel without full OS isolation.
+* **Virtual machines (libvirt/KVM)** — For FreeIPA (`idm`), Kubernetes control-plane and worker nodes (`master`, `node1`, `node2`), and dedicated appliance VMs booted from Packer/Vagrant Cloud boxes that require independent kernels, network interfaces, and security boundaries.
+
+== Why Elastic Resource Sharing Instead of Static Reservation?
+
+On a single bare-metal server hosting half a dozen VMs alongside host storage and Cockpit services, static RAM pinning, busy-waiting vCPUs, and thick virtual disks waste capacity when VMs are idle and starve the host under burst load.
+
+Together, `tcharl.ansible_virtualization` (`tcharl.ansible_role_libvirt_host`) and xref:virtualization-guest::index.adoc[`tcharl.ansible_virtualization_guest`] (`tcharl.ansible_libvirt_vm`) share CPU, memory, and storage work-conservingly between the host OS and guest VMs:
+
+* **On-demand guest memory & balloon reclamation** — Guests allocate anonymous RAM sparsely (`<allocation mode='ondemand'/>` backed by host `vm.overcommit_memory=1`) and enable `virtio-balloon` with `freePageReporting='on'` and `autodeflate='on'`. Guests can burst up to `memory_mb` when needed, while freed guest pages and reclaimable page cache automatically return to the host.
+* **Cross-VM page deduplication & THP** — `ksmtuned` and `ksm` merge identical kernel and runtime pages across Fedora guests, while Transparent Huge Pages use `madvise` (`enabled` and `defrag`) to accelerate QEMU memory regions without background system-wide compaction stalls.
+* **Work-conserving CPU & I/O scheduling** — `machine.slice` sets `CPUWeight=50` and `IOWeight=50`, guest `<cputune>` sets `<shares>512</shares>` with `SCHED_BATCH` on vCPUs, emulator threads, and dedicated `virtio-blk` IOThreads, and KVM disables halt-polling (`halt_poll_ns=0`) so idle vCPUs yield host cores immediately.
+* **Thin disk reclamation** — `virtio-blk` disks (`vda`) enable `discard='unmap'` and `detect_zeroes='unmap'` (with `+C` NoCOW on Btrfs storage pools) so guest `fstrim` punches holes directly in backing `qcow2` images.

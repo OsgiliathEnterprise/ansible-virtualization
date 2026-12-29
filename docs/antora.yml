@@ -1,0 +1,11 @@
+name: virtualization
+title: Libvirt Hypervisor
+version: ~
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    page-story-phase: provision
+    page-story-order: '14'
+    page-story-step: '1.5'
+    page-role-name: tcharl.ansible_virtualization
