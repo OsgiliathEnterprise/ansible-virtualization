@@ -1,7 +1,14 @@
-.idea
+.idea/*
+!.idea/.gitignore
+!.idea/misc.xml
+!.idea/modules.xml
+!.idea/*.iml
+!.idea/pyProjectModel.xml
+!.idea/vcs.xml
 **/__pychache__
 .cache
 .DS_Store
 .tox
 build/
 .poetry
+.molecule-domain.*
