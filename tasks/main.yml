@@ -15,15 +15,6 @@
   tags:
     - standalone
 
-- name: Activate br_netfilter kernel module
-  community.general.modprobe:
-    name: "{{ item }}"
-    state: present
-    persistent: present
-  loop:
-    - "br_netfilter"
-  become: true
-
 - name: Configure users
   ansible.builtin.include_tasks: users.yml
 
@@ -62,33 +53,6 @@
     state: present
     reload: yes
   become: yes
-
-- name: Activate bridge nf
-  ansible.posix.sysctl:
-    name: net.bridge.bridge-nf-call-iptables
-    value: '1'
-    sysctl_set: true
-    state: present
-    reload: true
-  become: true
-
-- name: Activate bridge-nf-call-ip6tables
-  ansible.posix.sysctl:
-    name: net.bridge.bridge-nf-call-ip6tables
-    value: '1'
-    sysctl_set: true
-    state: present
-    reload: true
-  become: true
-
-- name: Activate bridge-nf-call-arptables
-  ansible.posix.sysctl:
-    name: net.bridge.bridge-nf-call-arptables
-    value: '0'
-    sysctl_set: true
-    state: present
-    reload: true
-  become: true
 
 - name: Increase conntrack max
   ansible.posix.sysctl:
